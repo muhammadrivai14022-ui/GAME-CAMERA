@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a0f24">
+<title>Cam Duel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&family=Barlow:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#080d1f; --bg2:#101a3d; --ink:#f3f6ff; --mute:#8d99c2;
+  --blue:#3d63ff; --hot:#ff2d3d; --amber:#ff9d1c; --ok:#35d07f;
+  --disp:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidden;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#game,#game *{touch-action:none}
+@media (max-height:480px){.brand{font-size:44px}.tag{margin:2px 0 10px}.card{gap:8px}.btn{padding:9px 14px;font-size:18px}.field{padding:9px 12px}.code{font-size:56px}.plist{margin:8px 0}}
+button,input{font:inherit;color:inherit}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.screen[hidden]{display:none}
+.stripes{background:
+  linear-gradient(115deg,transparent 58%,rgba(61,99,255,.16) 58% 70%,transparent 70% 76%,rgba(61,99,255,.1) 76% 80%,transparent 80%),
+  radial-gradient(120% 80% at 50% 110%,#1b2c6b 0,transparent 60%),var(--bg)}
+
+/* ---------- menu / lobby ---------- */
+.brand{font-family:var(--disp);font-style:italic;font-weight:800;font-size:clamp(52px,14vw,92px);line-height:.9;letter-spacing:.01em;margin:0}
+.brand b{color:var(--blue)}
+.tag{font-family:var(--disp);font-style:italic;font-weight:600;letter-spacing:.18em;color:var(--mute);font-size:14px;margin:6px 0 22px;text-transform:uppercase}
+.card{width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
+.field{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:13px 14px;font-size:16px;outline:none;-webkit-user-select:text;user-select:text}
+.field:focus{border-color:var(--blue)}
+.row{display:flex;gap:10px}
+.row>*{flex:1;min-width:0}
+.btn{font-family:var(--disp);font-style:italic;font-weight:700;font-size:20px;letter-spacing:.08em;text-transform:uppercase;border:0;border-radius:10px;padding:14px 16px;background:var(--blue);color:#fff;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2)}
+.btn:disabled{opacity:.4}
+.btn:active{transform:translateY(1px)}
+.msg{min-height:20px;font-size:13.5px;color:var(--amber);text-align:center;margin:0}
+.ai{font-size:12px;color:var(--mute);text-align:center;margin:4px 0 0}
+.code{font-family:var(--disp);font-style:italic;font-weight:800;font-size:clamp(64px,20vw,120px);letter-spacing:.14em;line-height:1;margin:6px 0 0;padding-left:.14em}
+.plist{display:flex;flex-direction:column;gap:8px;width:min(420px,100%);margin:16px 0}
+.pl{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.06);border-radius:10px;padding:11px 14px;font-family:var(--disp);font-style:italic;font-weight:700;font-size:20px;letter-spacing:.06em}
+.pl small{font-family:var(--body);font-style:normal;font-weight:600;font-size:12px;color:var(--mute);letter-spacing:0}
+.pl.on small{color:var(--ok)}
+
+/* ---------- game ---------- */
+#game:not([hidden]){display:block}
+#game{padding:0;background:#000;overflow:hidden}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .18s ease;transform-origin:50% 50%}
+#game.aim #cam{transform:scale(1.35)}
+#targets{position:absolute;inset:0;pointer-events:none}
+.drone{position:absolute;left:0;top:0;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;
+  background:radial-gradient(circle,var(--hot) 0 14%,#fff 15% 28%,var(--hot) 29% 46%,#fff 47% 60%,var(--hot) 61% 100%);
+  box-shadow:0 0 0 2px rgba(0,0,0,.5),0 0 22px rgba(255,45,61,.7)}
+.hud{position:absolute;inset:0;pointer-events:none;
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.hud>*{pointer-events:auto}
+.ctl{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.1);
+  display:grid;place-items:center;font-family:var(--disp);font-style:italic;font-weight:700;letter-spacing:.1em;color:#fff;
+  touch-action:none;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.ctl:active,.ctl.down{background:rgba(255,255,255,.35)}
+#bAim{left:calc(max(14px,env(safe-area-inset-left)) + 6vw);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 12vh);width:68px;height:68px;font-size:14px}
+#bFire{right:calc(max(14px,env(safe-area-inset-right)) + 8vw);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 10vh);width:88px;height:88px;font-size:17px;border-color:rgba(255,255,255,.9)}
+#bReload{right:calc(max(14px,env(safe-area-inset-right)) + 2vw);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 24vh);width:46px;height:46px;font-size:10px}
+#bReload.hold{background:rgba(255,157,28,.5);border-color:var(--amber)}
+#bPause{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:30px;height:30px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.3);display:grid;place-items:center;padding:0}
+#bPause i{display:block;width:3px;height:11px;background:#fff;margin:0 2px;border-radius:1px}
+#bPause span{display:flex}
+.hudtxt{font-family:var(--disp);font-style:italic;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);letter-spacing:.06em}
+#time{position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 40px);top:max(15px,calc(env(safe-area-inset-top) + 3px));font-size:15px}
+#scoreTop{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center;font-size:15px;white-space:nowrap}
+#opp{display:none;margin-top:4px;width:150px}
+#opp.on{display:block}
+#opp .ob{height:5px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden;margin-top:2px}
+#opp .ob i{display:block;height:100%;width:100%;background:var(--hot);transition:width .2s}
+#hpWrap{position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 2px);top:22vh;height:48vh;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#hpNum{font-size:15px}
+#hpTrack{flex:1;width:5px;background:rgba(255,255,255,.25);border-radius:3px;position:relative;overflow:hidden}
+#hpFill{position:absolute;left:0;right:0;bottom:0;background:#fff;height:100%;transition:height .2s,background .2s}
+#hpFill.low{background:var(--hot)}
+#ammoWrap{position:absolute;right:calc(max(14px,env(safe-area-inset-right)) + 1px);top:14vh;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#ammoNum{font-size:17px;line-height:1}
+#ammoNum small{font-size:11px;opacity:.75;margin-left:2px}
+#ammoBar{display:flex;flex-direction:column-reverse;gap:2px;height:36vh;justify-content:flex-start}
+#ammoBar i{display:block;width:12px;flex:1;max-height:14px;background:rgba(255,255,255,.88);border-radius:1px}
+#ammoBar i.off{background:rgba(255,255,255,.18)}
+#ammoWrap.empty #ammoNum{color:var(--hot)}
+#toast{position:absolute;left:50%;top:max(46px,calc(env(safe-area-inset-top) + 34px));transform:translateX(-50%);background:rgba(10,14,28,.82);border:1px solid rgba(255,255,255,.18);
+  border-radius:6px;padding:5px 12px 5px 22px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast::before{content:"";position:absolute;left:9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--ok)}
+#toast.warn::before{background:var(--hot)}
+#toast.show{opacity:1}
+#cross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;opacity:.75}
+#cross::before,#cross::after{content:"";position:absolute;background:#fff}
+#cross::before{left:16px;top:0;width:2px;height:34px;-webkit-mask:linear-gradient(#000 0 35%,transparent 35% 65%,#000 65%);mask:linear-gradient(#000 0 35%,transparent 35% 65%,#000 65%)}
+#cross::after{top:16px;left:0;height:2px;width:34px;-webkit-mask:linear-gradient(90deg,#000 0 35%,transparent 35% 65%,#000 65%);mask:linear-gradient(90deg,#000 0 35%,transparent 35% 65%,#000 65%)}
+#game.aim #cross{opacity:1}
+#gun{position:absolute;left:50%;bottom:-6vh;width:min(46vh,300px);transform:translateX(-8%);transition:transform .18s ease,bottom .18s ease;pointer-events:none;will-change:transform}
+#gun svg{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+#game.aim #gun{transform:translateX(-50%) scale(.92);bottom:-14vh}
+#gun.kick{animation:kick .14s ease-out}
+@keyframes kick{0%{translate:0 0;rotate:0deg}30%{translate:0 14px;rotate:-3deg}100%{translate:0 0;rotate:0deg}}
+#flash{position:absolute;left:50%;top:-4%;width:90px;height:90px;margin-left:-45px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#fff 0,#ffd27a 25%,rgba(255,140,0,.6) 50%,transparent 70%)}
+#gun.kick #flash{animation:flash .09s ease-out}
+@keyframes flash{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.4)}}
+#hurt{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,30,40,.55),rgba(190,0,15,.85));opacity:0;pointer-events:none;display:grid;place-items:center}
+#hurt b{font-family:var(--disp);font-style:italic;font-weight:800;font-size:clamp(60px,20vh,150px);color:#fff;opacity:.9}
+#hurt.go{animation:hurt .75s ease-out}
+@keyframes hurt{0%{opacity:1}100%{opacity:0}}
+#pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;left:50%;top:44%;font-family:var(--disp);font-style:italic;font-weight:800;font-size:34px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);animation:pop .8s ease-out forwards}
+.pop.big{color:var(--amber);font-size:44px}
+@keyframes pop{0%{transform:translate(-50%,0) scale(.7);opacity:0}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{transform:translate(-50%,-70px) scale(1);opacity:0}}
+#cd{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,8,20,.55);pointer-events:none}
+#cd b{font-family:var(--disp);font-style:italic;font-weight:800;font-size:clamp(80px,34vh,220px);line-height:1}
+#cd small{display:block;text-align:center;font-family:var(--body);font-size:13px;color:var(--mute);margin-top:6px}
+#pause{position:absolute;inset:0;background:rgba(5,8,20,.8);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;z-index:5}
+#pause[hidden],#cd[hidden],#rot{display:none}
+#pause .card{width:min(300px,80vw)}
+#pause p{margin:0 0 6px;color:var(--mute);font-size:12px;text-align:center}
+#rot{position:fixed;inset:0;z-index:9;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#rot .ico{font-size:48px;animation:tilt 1.6s ease-in-out infinite}
+@keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#game:not([hidden])~#rot{display:flex}}
+
+/* ---------- result ---------- */
+#result{background:
+  linear-gradient(115deg,transparent 52%,rgba(80,120,255,.22) 52% 66%,transparent 66% 72%,rgba(80,120,255,.12) 72% 78%,transparent 78%),
+  linear-gradient(180deg,#0d1a4e 0,#0b1330 55%,#0a0f24 100%);justify-content:flex-start;padding-top:max(18px,env(safe-area-inset-top))}
+#rTitle{font-family:var(--disp);font-style:italic;font-weight:800;font-size:clamp(46px,13vh,92px);margin:0;line-height:1;letter-spacing:.02em}
+#rSub{font-family:var(--disp);font-style:italic;font-weight:600;letter-spacing:.2em;font-size:12px;color:#9fb2ff;margin:4px 0 0;text-transform:uppercase}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:clamp(14px,6vw,60px);margin:auto 0 0;width:100%}
+.pcol{display:flex;flex-direction:column;align-items:center;width:min(200px,38vw)}
+.pcol svg{width:100%;height:auto;max-height:22vh;opacity:.92;margin-bottom:6px}
+.pname{font-family:var(--disp);font-style:italic;font-weight:700;letter-spacing:.08em;font-size:14px;text-align:center;display:flex;gap:6px;align-items:center;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+.you{font-family:var(--body);font-style:normal;font-size:10px;font-weight:600;background:var(--ok);color:#03210f;padding:1px 6px;border-radius:3px;letter-spacing:.04em}
+.pscore{font-size:12px;color:#9fb2ff;margin-bottom:6px;font-family:var(--body)}
+.pblock{width:100%;display:grid;place-items:center;font-family:var(--disp);font-style:italic;font-weight:700;font-size:26px;background:#2a3a6e;border-radius:6px 6px 0 0}
+.pcol.first .pblock{height:min(15vh,110px);background:var(--blue)}
+.pcol.second .pblock{height:min(9vh,64px)}
+#rStats{margin:14px 0 0;font-size:12px;color:#9fb2ff;text-align:center}
+#rBtn{margin-top:14px;width:min(260px,70vw)}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="pistolSide" viewBox="0 0 220 100"><path fill="currentColor" d="M8 14h150l10 8h26v16h-18l-6 10h-20l-10 46H92l12-46H58l-8 10H8z"/><rect x="70" y="20" width="60" height="4" fill="#0a0f24" opacity=".5"/><rect x="14" y="8" width="8" height="6" fill="#ff9d1c"/></symbol>
+</defs></svg>
+
+<!-- MENU -->
+<section id="menu" class="screen stripes">
+  <h1 class="brand">CAM<b>DUEL</b></h1>
+  <p class="tag">Tembak lewat kamera · 2 pemain</p>
+  <div class="card">
+    <input id="name" class="field" maxlength="12" placeholder="Nama pemain" autocomplete="off">
+    <button id="bHost" class="btn">Buat room</button>
+    <div class="row">
+      <input id="joinCode" class="field" maxlength="4" placeholder="KODE" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.3em;text-align:center">
+      <button id="bJoin" class="btn ghost">Gabung</button>
+    </div>
+    <button id="bSolo" class="btn ghost">Latihan solo</button>
+    <p id="menuMsg" class="msg"></p>
+    <p id="aiState" class="ai">Izinkan kamera saat diminta. Putar HP ke landscape.</p>
+  </div>
+</section>
+
+<!-- LOBBY -->
+<section id="lobby" class="screen stripes" hidden>
+  <p class="tag" id="lobbyTag" style="margin-bottom:0">Kode room</p>
+  <p class="code" id="lobbyCode">----</p>
+  <div class="plist" id="plist"></div>
+  <div class="card">
+    <button id="bStart" class="btn" disabled>Mulai</button>
+    <button id="bLeave" class="btn ghost">Keluar</button>
+    <p id="lobbyMsg" class="msg"></p>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="targets"></div>
+  <div id="cross"></div>
+  <div id="gun">
+    <div id="flash"></div>
+    <svg viewBox="0 0 320 300" aria-hidden="true">
+      <defs>
+        <linearGradient id="gSlide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#363a47"/><stop offset=".5" stop-color="#1a1c24"/><stop offset="1" stop-color="#0b0c10"/></linearGradient>
+        <linearGradient id="gGlove" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a2a"/><stop offset="1" stop-color="#0c0b0b"/></linearGradient>
+      </defs>
+      <path d="M18 300C14 236 56 186 112 178L212 178C268 186 306 236 302 300Z" fill="url(#gGlove)"/>
+      <path d="M88 214q-40-6-52 34 14 28 54 22z" fill="#1b1a1a" stroke="#3a3838" stroke-width="1.5"/>
+      <path d="M232 214q40-6 52 34-14 28-54 22z" fill="#1b1a1a" stroke="#3a3838" stroke-width="1.5"/>
+      <path d="M126 36 L194 36 L212 196 L108 196Z" fill="url(#gSlide)" stroke="#4a4f5e" stroke-width="2"/>
+      <path d="M134 40 L186 40 L190 70 L130 70Z" fill="#fff" opacity=".05"/>
+      <g stroke="#4a4f5e" stroke-width="2"><path d="M118 140h84M116 152h88M114 164h92"/></g>
+      <rect x="116" y="172" width="26" height="24" rx="3" fill="#ff9d1c"/>
+      <rect x="178" y="172" width="26" height="24" rx="3" fill="#ff9d1c"/>
+      <rect x="153" y="30" width="14" height="16" rx="2" fill="#ff9d1c"/>
+    </svg>
+  </div>
+  <div id="pops"></div>
+  <div id="hurt"><b id="hurtNum"></b></div>
+
+  <div class="hud">
+    <button id="bPause" aria-label="Jeda"><span><i></i><i></i></span></button>
+    <div id="time" class="hudtxt">02:00</div>
+    <div id="scoreTop" class="hudtxt">SKOR <span id="score">0</span>
+      <div id="opp"><div id="oppName" style="font-size:11px;opacity:.85">LAWAN</div><div class="ob"><i id="oppHp"></i></div></div>
+    </div>
+    <div id="hpWrap"><div id="hpNum" class="hudtxt">500</div><div id="hpTrack"><div id="hpFill"></div></div></div>
+    <div id="ammoWrap"><div id="ammoNum" class="hudtxt">17<small>/3</small></div><div id="ammoBar"></div></div>
+    <div id="toast" class="hudtxt"></div>
+    <button id="bAim" class="ctl">AIM</button>
+    <button id="bFire" class="ctl">FIRE</button>
+    <button id="bReload" class="ctl">RELOAD</button>
+  </div>
+
+  <div id="cd" hidden><div><b id="cdNum">3</b><small id="cdSmall"></small></div></div>
+  <div id="pause" hidden>
+    <div class="card">
+      <button id="bResume" class="btn">Lanjut</button>
+      <button id="bQuit" class="btn ghost">Keluar</button>
+      <p id="pauseNote"></p>
+    </div>
+  </div>
+</section>
+<div id="rot"><div class="ico">📱</div><div class="hudtxt" style="font-size:22px">Putar HP ke landscape</div></div>
+
+<!-- RESULT -->
+<section id="result" class="screen" hidden>
+  <h2 id="rTitle">VICTORY</h2>
+  <p id="rSub">FREE FOR ALL · 2 PLAYERS</p>
+  <div class="podium">
+    <div class="pcol second"><svg style="color:#7c8bb8"><use href="#pistolSide"/></svg><div class="pname"><span id="n2"></span><span class="you" id="y2" hidden>YOU</span></div><div class="pscore" id="s2"></div><div class="pblock">2</div></div>
+    <div class="pcol first"><svg style="color:#fff"><use href="#pistolSide"/></svg><div class="pname"><span id="n1"></span><span class="you" id="y1" hidden>YOU</span></div><div class="pscore" id="s1"></div><div class="pblock">1</div></div>
+  </div>
+  <p id="rStats"></p>
+  <button id="rBtn" class="btn">Menu</button>
+</section>
+
+<script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const MAG=17, MAXHP=500, DUR=120, ID_PREFIX='camduel-';
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent);
+const video=$('#cam'), game=$('#game'), gun=$('#gun');
+
+/* ---------- state ---------- */
+const G={mode:null,running:false,paused:false,hp:MAXHP,score:0,ammo:MAG,spare:3,reloading:false,aim:false,
+  shots:0,hits:0,lastHurt:0,lastShot:0,endsAt:0,downMs:0,hinted:false,
+  opp:{name:'LAWAN',hp:MAXHP,score:0,final:null}};
+let myName='PLAYER', peer=null, conn=null, isHost=false, stream=null, camOn=false, model=null, modelP=null;
+let boxes=[], boxT=0, timers=[];
+
+/* ---------- ui helpers ---------- */
+function show(id){ $$('.screen').forEach(s=>s.hidden=s.id!==id); }
+function setMsg(el,t){ $(el).textContent=t||''; }
+let toastT=0;
+function toast(t,warn){ const e=$('#toast'); e.textContent=t; e.classList.toggle('warn',!!warn); e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2400); }
+const vib=p=>{ try{navigator.vibrate&&navigator.vibrate(p)}catch(e){} };
+function fmt(ms){ ms=Math.max(0,Math.ceil(ms/1000)); return String(Math.floor(ms/60)).padStart(2,'0')+':'+String(ms%60).padStart(2,'0'); }
+function cleanName(){ return ($('#name').value.trim().toUpperCase().slice(0,12))||'PLAYER'; }
+try{ $('#name').value=localStorage.getItem('cd-name')||''; }catch(e){}
+
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){ if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac&&ac.state==='suspended') ac.resume(); return ac; }
+function sfxShot(){ const a=audio(); if(!a) return; const t=a.currentTime;
+  const n=a.createBuffer(1,Math.floor(a.sampleRate*.15),a.sampleRate), d=n.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+  const s=a.createBufferSource(); s.buffer=n; const g=a.createGain(); g.gain.value=.55; s.connect(g); g.connect(a.destination); s.start(t);
+  const o=a.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(190,t); o.frequency.exponentialRampToValueAtTime(40,t+.12);
+  const og=a.createGain(); og.gain.setValueAtTime(.7,t); og.gain.exponentialRampToValueAtTime(.001,t+.14); o.connect(og); og.connect(a.destination); o.start(t); o.stop(t+.16); }
+function beep(f,dur,vol,type){ const a=audio(); if(!a) return; const t=a.currentTime, o=a.createOscillator(), g=a.createGain();
+  o.type=type||'square'; o.frequency.value=f; g.gain.setValueAtTime(vol||.15,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+.02); }
+const sfxHit=()=>{beep(1200,.07,.12);setTimeout(()=>beep(1700,.08,.1),60)};
+const sfxHurt=()=>beep(90,.25,.5,'sawtooth');
+const sfxClick=()=>beep(500,.04,.1);
+const sfxReload=()=>{beep(300,.05,.12);setTimeout(()=>beep(220,.07,.12),450);setTimeout(()=>beep(420,.05,.14),900)};
+
+/* ---------- camera / AI / motion ---------- */
+async function startCamera(){
+  if(stream) return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error('Kamera tidak didukung. Buka lewat link https.');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  video.srcObject=stream; await video.play().catch(()=>{}); camOn=true; detectLoop();
+}
+function setAI(t){ $('#aiState').textContent=t; }
+function loadModel(){
+  if(modelP) return modelP;
+  setAI('Memuat AI deteksi orang…');
+  modelP=(async()=>{
+    for(let i=0;i<150&&!window.cocoSsd;i++) await sleep(100);
+    if(!window.cocoSsd) throw new Error('lib');
+    model=await cocoSsd.load({base:'lite_mobilenet_v2'});
+    setAI('AI deteksi siap.');
+  })().catch(()=>{ setAI('AI gagal dimuat. Latihan solo tetap bisa lewat target merah.'); });
+  return modelP;
+}
+async function detectLoop(){
+  while(camOn){
+    if(model&&G.running&&!G.paused&&video.readyState>=2){
+      try{ const p=await model.detect(video,6,0.4); boxes=p.filter(o=>o.class==='person'); boxT=performance.now(); }catch(e){}
+    }
+    await sleep(110);
+  }
+}
+let motionOn=false;
+async function askMotion(){
+  try{ if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); }catch(e){}
+  if(!motionOn){ motionOn=true; addEventListener('devicemotion',onMotion); }
+}
+let lastMotion=0;
+function onMotion(e){
+  const a=e.accelerationIncludingGravity; if(!a||a.z==null) return;
+  const now=performance.now(), dt=Math.min(100,now-(lastMotion||now)); lastMotion=now;
+  const z=a.z*(IOS?-1:1);   // sumbu z positif = kamera belakang menghadap lantai
+  if(G.running&&!G.paused&&G.spare<5&&z>6.5){
+    G.downMs+=dt;
+    if(G.downMs>1800){ G.downMs=0; G.spare++; updAmmo(); toast('+1 magazine'); vib(40); beep(800,.1,.15); }
+  } else G.downMs=0;
+}
+
+/* ---------- HUD ---------- */
+function buildAmmoBar(){ $('#ammoBar').innerHTML=''; for(let i=0;i<MAG;i++) $('#ammoBar').appendChild(document.createElement('i')); }
+buildAmmoBar();
+function updHp(){ $('#hpNum').textContent=G.hp; const f=$('#hpFill'); f.style.height=(G.hp/MAXHP*100)+'%'; f.classList.toggle('low',G.hp<MAXHP*.3); }
+function updAmmo(){
+  $('#ammoNum').innerHTML=G.ammo+'<small>/'+G.spare+'</small>';
+  [...$('#ammoBar').children].forEach((c,i)=>c.classList.toggle('off',i>=G.ammo));
+  $('#ammoWrap').classList.toggle('empty',G.ammo===0);
+  if(G.spare===0&&G.running){ if(!G.hinted){ G.hinted=true; toast('Scan the floor for ammo',true); } } else G.hinted=false;
+}
+function updScore(){ $('#score').textContent=G.score; }
+function updOpp(){ const o=$('#opp'); o.classList.toggle('on',G.mode==='mp'); $('#oppName').textContent=G.opp.name; $('#oppHp').style.width=Math.max(0,G.opp.hp/MAXHP*100)+'%'; }
+function pop(txt,big){ const d=document.createElement('div'); d.className='pop'+(big?' big':''); d.textContent=txt; d.style.marginLeft=((Math.random()-.5)*60)+'px'; $('#pops').appendChild(d); setTimeout(()=>d.remove(),850); }
+
+/* ---------- drones (latihan solo) ---------- */
+const drones=[]; let droneRaf=0, lastDt=0;
+function spawnDrone(){
+  const el=document.createElement('div'); el.className='drone'; $('#targets').appendChild(el);
+  const W=innerWidth,H=innerHeight, sp=60+Math.random()*90, ang=Math.random()*Math.PI*2;
+  drones.push({el,x:W*(.2+Math.random()*.6),y:H*(.2+Math.random()*.5),vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp});
+}
+function droneTick(t){
+  const dt=Math.min(.05,(t-lastDt)/1000||0); lastDt=t; const W=innerWidth,H=innerHeight;
+  if(!G.paused) for(const d of drones){
+    d.x+=d.vx*dt; d.y+=d.vy*dt;
+    if(d.x<40||d.x>W-40) d.vx*=-1; if(d.y<50||d.y>H*.7) d.vy*=-1;
+    d.el.style.transform='translate('+d.x+'px,'+d.y+'px)';
+  }
+  droneRaf=requestAnimationFrame(droneTick);
+}
+function clearDrones(){ cancelAnimationFrame(droneRaf); drones.splice(0).forEach(d=>d.el.remove()); }
+
+/* ---------- hit calculation ---------- */
+function toVideo(px,py){ const W=innerWidth,H=innerHeight,vw=video.videoWidth||W,vh=video.videoHeight||H,s=Math.max(W/vw,H/vh);
+  return {x:(px-(W-vw*s)/2)/s,y:(py-(H-vh*s)/2)/s}; }
+function calcHit(){
+  const cx=innerWidth/2, cy=innerHeight/2;
+  if(G.mode==='solo'){
+    for(let i=0;i<drones.length;i++){ const d=drones[i], r=37*(G.aim?1.25:1), dist=Math.hypot(d.x-cx,d.y-cy);
+      if(dist<=r){ const dmg=dist<r*.35?75:dist<r*.7?50:25; d.el.remove(); drones.splice(i,1); spawnDrone(); return dmg; } }
+  }
+  if(boxes.length&&performance.now()-boxT<900){
+    const j=G.aim?0:.08, p=toVideo(cx+(Math.random()-.5)*j*innerWidth, cy+(Math.random()-.5)*j*innerHeight);
+    let best=0;
+    for(const o of boxes){ const [x,y,w,h]=o.bbox, m=.06;
+      if(p.x<x-w*m||p.x>x+w*(1+m)||p.y<y-h*m||p.y>y+h*(1+m)) continue;
+      const r=Math.max(Math.abs(p.x-(x+w/2))/(w/2),Math.abs(p.y-(y+h*.45))/(h/2));
+      best=Math.max(best,r<.4?75:r<.85?50:25); }
+    return best;
+  }
+  return 0;
+}
+
+/* ---------- firing ---------- */
+function fire(){
+  if(!G.running||G.paused||G.reloading) return;
+  const now=performance.now(); if(now-G.lastShot<170) return; G.lastShot=now;
+  if(G.ammo<=0){ sfxClick(); if(G.spare>0) reload(); else toast('No ammo',true); return; }
+  G.ammo--; G.shots++; updAmmo(); sfxShot(); vib(18);
+  gun.classList.remove('kick'); void gun.offsetWidth; gun.classList.add('kick');
+  const dmg=calcHit();
+  if(dmg){ G.hits++; G.score+=dmg; updScore(); pop(dmg,dmg===75); sfxHit(); vib([20,30,20]); if(G.mode==='mp'){ send({t:'hit',dmg}); sendState(); } }
+}
+function reload(){
+  if(!G.running||G.reloading||G.ammo===MAG||G.spare<=0) return;
+  G.reloading=true; toast('Reloading'); sfxReload();
+  setTimeout(()=>{ if(!G.running){G.reloading=false;return;} G.spare--; G.ammo=MAG; G.reloading=false; updAmmo(); },1100);
+}
+function setAim(on){ G.aim=on; game.classList.toggle('aim',on); }
+function takeHit(dmg){
+  if(!G.running) return;
+  G.hp=Math.max(0,G.hp-dmg); G.lastHurt=performance.now(); updHp();
+  $('#hurtNum').textContent=G.hp; const h=$('#hurt'); h.classList.remove('go'); void h.offsetWidth; h.classList.add('go');
+  sfxHurt(); vib([60,40,60]); sendState();
+  if(G.hp<=0){ send({t:'over'}); endMatch('dead'); }
+}
+
+/* ---------- networking ---------- */
+function send(m){ try{ if(conn&&conn.open) conn.send(m); }catch(e){} }
+let lastSent=0;
+function sendState(){ if(G.mode==='mp') send({t:'state',hp:G.hp,score:G.score}); }
+function genCode(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ'; let s=''; for(let i=0;i<4;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; }
+function destroyNet(){ try{conn&&conn.close()}catch(e){} try{peer&&peer.destroy()}catch(e){} conn=null; peer=null; }
+function renderLobby(){
+  const l=$('#plist'); l.innerHTML='';
+  const add=(n,on,t)=>{ const d=document.createElement('div'); d.className='pl'+(on?' on':''); const s=document.createElement('span'); s.textContent=n; const sm=document.createElement('small'); sm.textContent=t; d.append(s,sm); l.appendChild(d); };
+  add(myName,true,'KAMU');
+  add(conn&&conn.open?G.opp.name:'Menunggu…',!!(conn&&conn.open),conn&&conn.open?'SIAP':'');
+  $('#bStart').hidden=!isHost; $('#bStart').disabled=!(conn&&conn.open);
+  setMsg('#lobbyMsg',isHost?(conn&&conn.open?'Lawan sudah masuk. Tekan Mulai.':'Bagikan kode ke temanmu.'):(conn&&conn.open?'Menunggu host memulai…':'Menyambung…'));
+}
+function bindConn(){
+  const c=conn;
+  const open=()=>{ send({t:'hello',name:myName}); renderLobby(); };
+  c.on('open',open); if(c.open) open();
+  c.on('data',onData);
+  c.on('close',()=>{ if(conn!==c) return; if(G.running&&G.mode==='mp') endMatch('left'); else if(!$('#lobby').hidden){ conn=null; G.opp.name='LAWAN'; renderLobby(); if(!isHost){ setMsg('#lobbyMsg','Host keluar.'); } } });
+  c.on('error',()=>{});
+}
+function onData(m){
+  if(!m||typeof m!=='object') return;
+  switch(m.t){
+    case 'hello': G.opp.name=String(m.name||'LAWAN').toUpperCase().slice(0,12); renderLobby(); break;
+    case 'start': if(!isHost) beginMatch(); break;
+    case 'hit': if(typeof m.dmg==='number'&&m.dmg>0&&m.dmg<=75) takeHit(m.dmg); break;
+    case 'state': G.opp.hp=+m.hp||0; G.opp.score=+m.score||0; updOpp(); break;
+    case 'over': if(G.running){ G.opp.hp=0; endMatch('over'); } break;
+    case 'final': G.opp.final=m; G.opp.hp=+m.hp; G.opp.score=+m.score; break;
+  }
+}
+function hostRoom(){
+  isHost=true; const code=genCode();
+  peer=new Peer(ID_PREFIX+code);
+  peer.on('open',()=>{ $('#lobbyCode').textContent=code; $('#lobbyTag').textContent='Kode room'; show('lobby'); renderLobby(); });
+  peer.on('error',e=>{ if(e.type==='unavailable-id'){ destroyNet(); hostRoom(); } else { destroyNet(); show('menu'); setMsg('#menuMsg','Server perantara tidak terjangkau ('+e.type+').'); } });
+  peer.on('connection',c=>{ if(conn&&conn.open){ c.close(); return; } conn=c; bindConn(); });
+}
+function joinRoom(code){
+  isHost=false; $('#lobbyCode').textContent=code; $('#lobbyTag').textContent='Bergabung ke room'; show('lobby'); renderLobby();
+  peer=new Peer();
+  peer.on('open',()=>{ conn=peer.connect(ID_PREFIX+code,{reliable:true}); bindConn();
+    setTimeout(()=>{ if(conn&&!conn.open&&!G.running){ destroyNet(); show('menu'); setMsg('#menuMsg','Room tidak ditemukan atau tidak bisa tersambung.'); } },10000); });
+  peer.on('error',e=>{ destroyNet(); show('menu'); setMsg('#menuMsg',e.type==='peer-unavailable'?'Kode room tidak ditemukan.':'Koneksi gagal ('+e.type+').'); });
+}
+
+/* ---------- match flow ---------- */
+async function beginMatch(){
+  show('game'); $('#pause').hidden=true;
+  Object.assign(G,{running:false,paused:false,hp:MAXHP,score:0,ammo:MAG,spare:3,reloading:false,shots:0,hits:0,lastHurt:0,downMs:0,hinted:false});
+  G.opp.hp=MAXHP; G.opp.score=0; G.opp.final=null; setAim(false); boxes=[];
+  updHp(); updAmmo(); updScore(); updOpp(); $('#time').textContent=fmt(DUR*1000);
+  $('#pauseNote').textContent=G.mode==='mp'?'Waktu pertandingan tetap berjalan.':'';
+  try{ if(document.documentElement.requestFullscreen){ await document.documentElement.requestFullscreen(); } if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock('landscape'); }catch(e){}
+  const cd=$('#cd'); cd.hidden=false; $('#cdNum').textContent='…'; $('#cdSmall').textContent='Memuat AI deteksi';
+  await Promise.race([loadModel(),sleep(20000)]);
+  if(!model) toast('AI mati: hanya target merah (solo)',true);
+  for(let i=3;i>0;i--){ $('#cdNum').textContent=i; $('#cdSmall').textContent=''; beep(600,.1,.12); await sleep(800); }
+  $('#cdNum').textContent='GO'; beep(1000,.2,.15); await sleep(450); cd.hidden=true;
+  G.running=true; G.endsAt=performance.now()+DUR*1000; lastSent=0;
+  if(G.mode==='solo'){ clearDrones(); for(let i=0;i<3;i++) spawnDrone(); lastDt=performance.now(); droneRaf=requestAnimationFrame(droneTick); }
+  timers.push(setInterval(tick,250));
+}
+function tick(){
+  if(!G.running) return; const now=performance.now(), left=G.endsAt-now;
+  $('#time').textContent=fmt(left);
+  if(G.hp<MAXHP&&G.hp>0&&now-G.lastHurt>4000){ G.hp=Math.min(MAXHP,G.hp+5); updHp(); }
+  if(G.mode==='mp'&&now-lastSent>1000){ lastSent=now; sendState(); }
+  if(left<=0) endMatch('time');
+}
+async function endMatch(reason){
+  if(!G.running) return; G.running=false; timers.splice(0).forEach(clearInterval); clearDrones();
+  setAim(false); $('#pause').hidden=true;
+  if(G.mode==='mp'){ send({t:'final',score:G.score,hp:G.hp}); if(reason==='time'){ for(let i=0;i<12&&!G.opp.final;i++) await sleep(100); } else await sleep(300); }
+  showResult(reason);
+}
+function showResult(reason){
+  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+  const acc=G.shots?Math.round(G.hits/G.shots*100):0;
+  $('#rStats').textContent='Tembakan '+G.shots+' · Kena '+G.hits+' · Akurasi '+acc+'%';
+  let me={name:myName,score:G.score,you:true}, op={name:G.opp.name,score:G.opp.score};
+  let title='VICTORY', sub='FREE FOR ALL · 2 PLAYERS', first=me, second=op;
+  if(G.mode==='solo'){ title='TIME UP'; sub='LATIHAN SOLO'; op={name:'—',score:''}; first=me; second=op; }
+  else{
+    let res;
+    const meDead=G.hp<=0, opDead=G.opp.hp<=0;
+    if(reason==='left') res='win';
+    else if(meDead&&!opDead) res='lose'; else if(opDead&&!meDead) res='win';
+    else if(G.score!==G.opp.score) res=G.score>G.opp.score?'win':'lose';
+    else if(G.hp!==G.opp.hp) res=G.hp>G.opp.hp?'win':'lose'; else res='draw';
+    title=res==='win'?'VICTORY':res==='lose'?'DEFEAT':'DRAW';
+    if(res==='lose'){ first=op; second=me; }
+    if(reason==='left') sub='LAWAN TERPUTUS';
+  }
+  $('#rTitle').textContent=title; $('#rSub').textContent=sub;
+  const fill=(k,p)=>{ $('#n'+k).textContent=p.name; $('#y'+k).hidden=!p.you; $('#s'+k).textContent=p.score===''?'':p.score+' poin'; };
+  fill(1,first); fill(2,second);
+  destroyNet(); G.mode=null; show('result');
+}
+
+/* ---------- menu wiring ---------- */
+async function prepare(){
+  myName=cleanName(); try{ localStorage.setItem('cd-name',myName); }catch(e){}
+  setMsg('#menuMsg','');
+  const m=askMotion(); audio();
+  try{ await startCamera(); }catch(e){ setMsg('#menuMsg','Kamera tidak bisa dipakai: '+(e&&e.message?e.message:e)+'. Izinkan kamera dan buka lewat https.'); return false; }
+  loadModel(); await m; return true;
+}
+$('#bSolo').onclick=async()=>{ if(!await prepare()) return; G.mode='solo'; isHost=false; beginMatch(); };
+$('#bHost').onclick=async()=>{ if(!await prepare()) return; G.mode='mp'; if(!window.Peer){ setMsg('#menuMsg','Pustaka koneksi belum termuat. Cek internet.'); return; } hostRoom(); };
+$('#bJoin').onclick=async()=>{ const code=$('#joinCode').value.trim().toUpperCase(); if(code.length!==4){ setMsg('#menuMsg','Masukkan kode 4 huruf.'); return; }
+  if(!await prepare()) return; G.mode='mp'; if(!window.Peer){ setMsg('#menuMsg','Pustaka koneksi belum termuat. Cek internet.'); return; } joinRoom(code); };
+$('#bStart').onclick=()=>{ if(conn&&conn.open){ send({t:'start'}); beginMatch(); } };
+$('#bLeave').onclick=()=>{ destroyNet(); G.mode=null; show('menu'); };
+$('#rBtn').onclick=()=>show('menu');
+let pausedAt=0;
+$('#bPause').onclick=()=>{ if(!G.running) return; G.paused=true; pausedAt=performance.now(); $('#pause').hidden=false; };
+$('#bResume').onclick=()=>{ if(G.mode==='solo'&&G.paused) G.endsAt+=performance.now()-pausedAt; G.paused=false; $('#pause').hidden=true; };
+$('#bQuit').onclick=()=>{ if(G.mode==='mp'){ send({t:'over'}); G.hp=0; sendState(); } G.running=false; timers.splice(0).forEach(clearInterval); clearDrones(); $('#pause').hidden=true; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} destroyNet(); G.mode=null; show('menu'); };
+
+/* ---------- controls ---------- */
+const hold=(el,down,up)=>{ el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.classList.add('down'); down(e); });
+  const u=e=>{ el.classList.remove('down'); up&&up(e); }; el.addEventListener('pointerup',u); el.addEventListener('pointercancel',u); el.addEventListener('pointerleave',u); };
+hold($('#bFire'),fire);
+$('#bAim').addEventListener('pointerdown',e=>{ e.preventDefault(); setAim(!G.aim); });
+let rlT=0;
+$('#bReload').addEventListener('pointerdown',e=>{ e.preventDefault(); reload();
+  if(G.spare===0&&G.running){ $('#bReload').classList.add('hold'); rlT=setTimeout(()=>{ G.spare++; updAmmo(); toast('+1 magazine'); vib(40); },1500); } });
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#bReload').addEventListener(ev,()=>{ clearTimeout(rlT); $('#bReload').classList.remove('hold'); }));
+addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; if(e.code==='Space'){e.preventDefault();fire();} else if(e.key==='a'||e.key==='A') setAim(!G.aim); else if(e.key==='r'||e.key==='R') reload(); });
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{ if(e.target.closest&&e.target.closest('#game')) e.preventDefault(); },{passive:false});
+window.__camduel={G,fire,setAim,reload};
+});
+</script>
+</body>
+</html>
