@@ -1,0 +1,7 @@
+{
+  "appId": "com.camduel.app",
+  "appName": "Cam Duel",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#080d1f" }
+}
